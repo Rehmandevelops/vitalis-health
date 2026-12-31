@@ -1,0 +1,22 @@
+# One screen per line: a name, then the launch arguments that open it.
+# Vitalis reads `-screen <name>` in DEBUG builds with flagged sample
+# data (see HealthFitnessApp/App/ScreenRouting.swift). Each screen is
+# photographed in light and dark by ci/build_ios.sh.
+onboarding -screen onboarding
+today -screen today
+food -screen food
+addmeal -screen addmeal
+barcode -screen barcode
+workouts -screen workouts
+workoutdetail -screen workoutdetail
+player -screen player
+customworkout -screen customworkout
+progress -screen progress
+healthlog -screen healthlog
+more -screen more
+reminders -screen reminders
+settings -screen settings
+data -screen data
+privacy -screen privacy
+disclaimer -screen disclaimer
+achievements -screen achievements
