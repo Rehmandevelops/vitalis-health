@@ -241,10 +241,10 @@ struct WorkoutPlayerView: View {
                             .minimumScaleFactor(0.6)
                             .frame(minWidth: 170, alignment: .center)
                         PulseLine(amplitude: running ? 1.2 : 0.4)
-                            .animation(reduceMotion ? nil
-                                       : .easeInOut(duration: 0.5), value: running)
                             .stroke(Palette.lime, style: StrokeStyle(
                                 lineWidth: 3, lineCap: .round, lineJoin: .round))
+                            .animation(reduceMotion ? nil
+                                       : .easeInOut(duration: 0.5), value: running)
                             .frame(height: 40)
                         Text("\(completedSets.count) of \(totalSets) sets done")
                             .font(.subheadline.weight(.semibold))
