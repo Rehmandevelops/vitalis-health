@@ -175,7 +175,7 @@ struct SliderValueRow: View {
     var step: Double
     var valueLabel: String
     var tint: Color
-    @ScaledMetric(relativeTo: .body) private var valueWidth: CGFloat
+    @ScaledMetric(relativeTo: .body) private var valueWidth: CGFloat = 88
 
     init(title: String, value: Binding<Double>,
          range: ClosedRange<Double>, step: Double, valueLabel: String,
