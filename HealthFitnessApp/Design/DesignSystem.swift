@@ -408,94 +408,196 @@ struct FoodArtView: View {
     }
 }
 
-/// Living body atlas: an abstract drawn figure whose muscle nodes glow
-/// lime when trained recently and amber at dawn. `litMuscles` comes
-/// from real logged sessions; `energy` (0...1) drives pulse height.
+/// Living body atlas: a slim, elegant line-art silhouette (soft dawn
+/// gradient form, fine contour stroke — never a solid cartoon figure)
+/// whose muscle nodes glow lime when trained recently. `litMuscles`
+/// comes from real logged sessions; `energy` (0...1) drives the
+/// pulse-line height at the base. The scene is reserved: no text
+/// ever sits inside it.
 struct BodyAtlasView: View {
     var litMuscles: Set<String>
     var energy: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
     @State private var breathe = false
 
+    /// Node positions in figure units: x is offset from centre as a
+    /// fraction of scene height, y is a fraction of scene height.
     private var nodes: [(String, CGFloat, CGFloat)] {
-        [("Shoulders", 0.30, 0.24), ("Shoulders", 0.70, 0.24),
-         ("Chest", 0.50, 0.30), ("Arms", 0.20, 0.44), ("Arms", 0.80, 0.44),
-         ("Core", 0.50, 0.46), ("Back", 0.50, 0.36),
-         ("Glutes", 0.50, 0.58), ("Legs", 0.42, 0.76), ("Legs", 0.58, 0.76),
-         ("Calves", 0.42, 0.92), ("Calves", 0.58, 0.92)]
+        [("Shoulders", -0.072, 0.185), ("Shoulders", 0.072, 0.185),
+         ("Chest", 0, 0.275), ("Back", 0, 0.345),
+         ("Arms", -0.128, 0.375), ("Arms", 0.128, 0.375),
+         ("Core", 0, 0.435), ("Glutes", 0, 0.545),
+         ("Legs", -0.040, 0.695), ("Legs", 0.040, 0.695),
+         ("Calves", -0.042, 0.845), ("Calves", 0.042, 0.845)]
     }
 
     var body: some View {
         ZStack {
-            // Dawn sun behind the figure.
+            // Soft dawn glow behind the figure.
             Circle()
-                .fill(RadialGradient(colors: [Palette.amber.opacity(0.85),
-                                              Palette.amber.opacity(0)],
-                                     center: .center, startRadius: 4, endRadius: 130))
-                .frame(width: 260, height: 260)
-                .offset(y: -30)
+                .fill(RadialGradient(
+                    colors: [Palette.amber.opacity(scheme == .dark ? 0.55 : 0.45),
+                             Palette.amber.opacity(0)],
+                    center: .center, startRadius: 4, endRadius: 125))
+                .frame(width: 250, height: 250)
+                .offset(y: -26)
             Canvas { context, size in
                 let w = size.width
                 let h = size.height
-                // Figure silhouette (abstract atlas plate, drawn paths).
+                let cx = w / 2
+                func p(_ dx: CGFloat, _ y: CGFloat) -> CGPoint {
+                    CGPoint(x: cx + dx * h, y: y * h)
+                }
+                let line = scheme == .dark ? Palette.dawn : Palette.pine
+                let faint = line.opacity(scheme == .dark ? 0.35 : 0.28)
+
+                // Sunrise arcs behind the figure (thin, quiet).
+                for (radius, opacity) in [(0.34, 0.30), (0.42, 0.16)] {
+                    var arc = Path()
+                    arc.addArc(center: p(0, 0.52), radius: radius * h,
+                               startAngle: .degrees(180), endAngle: .degrees(360),
+                               clockwise: false)
+                    context.stroke(arc, with: .color(Palette.amber.opacity(opacity)),
+                                   style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+                }
+
+                // Slim silhouette outline: head, neck, shoulders,
+                // tapered waist, hips, long legs. One continuous
+                // elegant contour, filled with a soft dawn gradient.
                 var figure = Path()
-                figure.addEllipse(in: CGRect(x: w * 0.44, y: h * 0.02,
-                                             width: w * 0.12, height: h * 0.11))
-                var torso = Path()
-                torso.move(to: CGPoint(x: w * 0.34, y: h * 0.20))
-                torso.addQuadCurve(to: CGPoint(x: w * 0.42, y: h * 0.56),
-                                   control: CGPoint(x: w * 0.36, y: h * 0.42))
-                torso.addLine(to: CGPoint(x: w * 0.44, y: h * 0.96))
-                torso.addLine(to: CGPoint(x: w * 0.50, y: h * 0.62))
-                torso.addLine(to: CGPoint(x: w * 0.56, y: h * 0.96))
-                torso.addLine(to: CGPoint(x: w * 0.58, y: h * 0.56))
-                torso.addQuadCurve(to: CGPoint(x: w * 0.66, y: h * 0.20),
-                                   control: CGPoint(x: w * 0.64, y: h * 0.42))
-                torso.addQuadCurve(to: CGPoint(x: w * 0.34, y: h * 0.20),
-                                   control: CGPoint(x: w * 0.50, y: h * 0.13))
-                figure.addPath(torso)
-                // Arms.
+                // Head.
+                figure.addEllipse(in: CGRect(x: cx - 0.034 * h, y: 0.030 * h,
+                                             width: 0.068 * h, height: 0.082 * h))
+                var body = Path()
+                body.move(to: p(-0.020, 0.118))                       // neck L
+                body.addCurve(to: p(-0.088, 0.175),                   // shoulder L
+                              control1: p(-0.052, 0.132),
+                              control2: p(-0.078, 0.148))
+                body.addCurve(to: p(-0.056, 0.430),                   // waist L
+                              control1: p(-0.082, 0.270),
+                              control2: p(-0.062, 0.350))
+                body.addCurve(to: p(-0.068, 0.545),                   // hip L
+                              control1: p(-0.058, 0.485),
+                              control2: p(-0.068, 0.505))
+                body.addCurve(to: p(-0.046, 0.895),                   // ankle L
+                              control1: p(-0.062, 0.680),
+                              control2: p(-0.050, 0.790))
+                body.addQuadCurve(to: p(-0.012, 0.905),               // foot L
+                                  control: p(-0.030, 0.908))
+                body.addCurve(to: p(0, 0.610),                        // inner leg L
+                              control1: p(-0.016, 0.800),
+                              control2: p(-0.008, 0.700))
+                body.addCurve(to: p(0.012, 0.905),                    // inner leg R
+                              control1: p(0.008, 0.700),
+                              control2: p(0.016, 0.800))
+                body.addQuadCurve(to: p(0.046, 0.895),                // foot R
+                                  control: p(0.030, 0.908))
+                body.addCurve(to: p(0.068, 0.545),                    // hip R
+                              control1: p(0.050, 0.790),
+                              control2: p(0.062, 0.680))
+                body.addCurve(to: p(0.056, 0.430),                    // waist R
+                              control1: p(0.068, 0.505),
+                              control2: p(0.058, 0.485))
+                body.addCurve(to: p(0.088, 0.175),                    // shoulder R
+                              control1: p(0.062, 0.350),
+                              control2: p(0.082, 0.270))
+                body.addCurve(to: p(0.020, 0.118),                    // neck R
+                              control1: p(0.078, 0.148),
+                              control2: p(0.052, 0.132))
+                body.addQuadCurve(to: p(-0.020, 0.118),               // throat
+                                  control: p(0, 0.128))
+                body.closeSubpath()
+                figure.addPath(body)
+
+                let fillTop = scheme == .dark
+                    ? Palette.dawn.opacity(0.30) : Palette.amber.opacity(0.26)
+                let fillBottom = scheme == .dark
+                    ? Palette.lime.opacity(0.20) : Palette.moss.opacity(0.22)
+                context.fill(figure, with: .linearGradient(
+                    Gradient(colors: [fillTop, fillBottom]),
+                    startPoint: p(0, 0.03), endPoint: p(0, 0.91)))
+                context.stroke(figure, with: .color(line.opacity(0.75)),
+                               style: StrokeStyle(lineWidth: 1.6, lineCap: .round,
+                                                  lineJoin: .round))
+
+                // Arms: fine tapered-feel curves resting away from
+                // the torso, ending in soft hands.
                 for side in [CGFloat(-1), CGFloat(1)] {
                     var arm = Path()
-                    arm.move(to: CGPoint(x: w * (0.5 + side * 0.15), y: h * 0.22))
-                    arm.addQuadCurve(
-                        to: CGPoint(x: w * (0.5 + side * 0.31), y: h * 0.52),
-                        control: CGPoint(x: w * (0.5 + side * 0.30), y: h * 0.36))
-                    context.stroke(arm, with: .color(Palette.pine.opacity(0.75)),
-                                   style: StrokeStyle(lineWidth: w * 0.055,
+                    arm.move(to: p(side * 0.084, 0.182))
+                    arm.addCurve(to: p(side * 0.128, 0.375),
+                                 control1: p(side * 0.112, 0.240),
+                                 control2: p(side * 0.122, 0.310))
+                    arm.addCurve(to: p(side * 0.142, 0.535),
+                                 control1: p(side * 0.134, 0.440),
+                                 control2: p(side * 0.140, 0.490))
+                    context.stroke(arm, with: .color(
+                        (scheme == .dark ? Palette.lime : Palette.moss).opacity(0.18)),
+                                   style: StrokeStyle(lineWidth: 0.030 * h,
+                                                      lineCap: .round))
+                    context.stroke(arm, with: .color(line.opacity(0.75)),
+                                   style: StrokeStyle(lineWidth: 0.013 * h,
                                                       lineCap: .round))
                 }
-                context.fill(figure, with: .color(Palette.pine.opacity(0.75)))
-                context.stroke(figure, with: .color(Palette.lime.opacity(0.5)),
-                               lineWidth: 1.5)
-                // Muscle nodes.
-                for (muscle, x, y) in nodes {
+
+                // Inner contour detail: spine line and waist arc.
+                var spine = Path()
+                spine.move(to: p(0, 0.150))
+                spine.addCurve(to: p(0, 0.560),
+                               control1: p(0.006, 0.300),
+                               control2: p(-0.006, 0.440))
+                context.stroke(spine, with: .color(faint),
+                               style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                var waist = Path()
+                waist.move(to: p(-0.052, 0.438))
+                waist.addQuadCurve(to: p(0.052, 0.438), control: p(0, 0.462))
+                context.stroke(waist, with: .color(faint),
+                               style: StrokeStyle(lineWidth: 1, lineCap: .round))
+
+                // Muscle nodes: small lime points with a soft halo
+                // when lit, quiet dawn dots when not.
+                for (muscle, dx, y) in nodes {
                     let lit = litMuscles.contains(muscle)
-                    let radius = lit ? w * 0.028 : w * 0.016
-                    let rect = CGRect(x: w * x - radius, y: h * y - radius,
-                                      width: radius * 2, height: radius * 2)
-                    context.fill(Path(ellipseIn: rect),
-                                 with: .color(lit ? Palette.lime
-                                                  : Palette.dawn.opacity(0.55)))
+                    let centre = p(dx, y)
                     if lit {
-                        let halo = rect.insetBy(dx: -radius, dy: -radius)
-                        context.fill(Path(ellipseIn: halo),
-                                     with: .color(Palette.lime.opacity(0.25)))
+                        let haloR = 0.030 * h
+                        context.fill(Path(ellipseIn: CGRect(
+                            x: centre.x - haloR, y: centre.y - haloR,
+                            width: haloR * 2, height: haloR * 2)),
+                                     with: .color(Palette.lime.opacity(0.22)))
+                        let r = 0.0135 * h
+                        context.fill(Path(ellipseIn: CGRect(
+                            x: centre.x - r, y: centre.y - r,
+                            width: r * 2, height: r * 2)),
+                                     with: .color(Palette.lime))
+                        let coreR = 0.0055 * h
+                        context.fill(Path(ellipseIn: CGRect(
+                            x: centre.x - coreR, y: centre.y - coreR,
+                            width: coreR * 2, height: coreR * 2)),
+                                     with: .color(.white.opacity(0.9)))
+                    } else {
+                        let r = 0.0075 * h
+                        context.fill(Path(ellipseIn: CGRect(
+                            x: centre.x - r, y: centre.y - r,
+                            width: r * 2, height: r * 2)),
+                                     with: .color(line.opacity(0.35)))
                     }
                 }
             }
-            .scaleEffect(reduceMotion ? 1 : (breathe ? 1.015 : 0.995))
+            .scaleEffect(reduceMotion ? 1 : (breathe ? 1.012 : 0.998))
             .animation(reduceMotion ? nil
                        : .easeInOut(duration: 2.6).repeatForever(autoreverses: true),
                        value: breathe)
             .onAppear { breathe = true }
+            // Pulse line along the base, below the feet.
             PulseLine(amplitude: CGFloat(0.5 + energy))
                 .stroke(Palette.lime,
                         style: StrokeStyle(lineWidth: 2.5, lineCap: .round,
                                            lineJoin: .round))
-                .frame(height: 44)
+                .frame(height: 34)
                 .padding(.horizontal, 18)
-                .offset(y: 108)
+                .offset(y: 128)
                 .opacity(0.9)
                 .animation(reduceMotion ? nil
                            : .spring(response: 0.8, dampingFraction: 0.7),
