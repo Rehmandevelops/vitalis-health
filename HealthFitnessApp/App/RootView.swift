@@ -49,8 +49,7 @@ struct RootView: View {
                     }
                 }
                 .tint(Palette.moss)
-                .toolbarBackground(.regularMaterial, for: .tabBar)
-                .toolbarBackgroundVisibility(.visible, for: .tabBar)
+                .tabBarBackgroundVisible()
             } else {
                 OnboardingView()
             }
@@ -68,6 +67,21 @@ struct RootView: View {
             // Surface a load-time error (onChange never fires for the
             // value the store started with).
             if store.lastError != nil { showError = true }
+        }
+    }
+}
+
+private extension View {
+    /// Material tab-bar background, always visible.
+    /// `toolbarBackgroundVisibility` is iOS 18+; on iOS 17 (deployment
+    /// target) `toolbarBackground` alone gives the same visible look.
+    @ViewBuilder
+    func tabBarBackgroundVisible() -> some View {
+        if #available(iOS 18.0, *) {
+            self.toolbarBackground(.regularMaterial, for: .tabBar)
+                .toolbarBackgroundVisibility(.visible, for: .tabBar)
+        } else {
+            self.toolbarBackground(.regularMaterial, for: .tabBar)
         }
     }
 }
